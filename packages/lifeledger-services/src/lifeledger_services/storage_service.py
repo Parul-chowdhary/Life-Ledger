@@ -6,10 +6,16 @@ streaming AES-256-GCM encryption, and SHA-256 integrity validation.
 import hashlib
 import os
 from pathlib import Path
+import re
 from typing import Optional, Tuple
 from lifeledger_core.config import settings
 from lifeledger_core.crypto import AESGCMCipher
-from lifeledger_core.exceptions import CryptographicError, ResourceNotFoundError, StorageQuotaExceededError
+from lifeledger_core.exceptions import (
+    CryptographicError,
+    ResourceNotFoundError,
+    StorageQuotaExceededError,
+    ValidationError,
+)
 
 
 class StorageService:
@@ -19,6 +25,9 @@ class StorageService:
         self.cipher = AESGCMCipher()
 
     def _get_path_for_key(self, storage_key: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{16}_[0-9a-f]{16}", storage_key):
+            raise ValidationError("Invalid storage key")
+
         # Shard by first 2 chars of key to avoid high file density in a single folder
         prefix = storage_key[:2]
         dir_path = self.base_dir / prefix

@@ -4,6 +4,7 @@ Aggregates 12-month renewal liabilities, calculates category distributions,
 computes personal paperwork health scores, and generates streaming CSV exports.
 """
 from collections import defaultdict
+import csv
 from datetime import date, datetime
 import io
 from typing import Any, Dict, List
@@ -120,14 +121,32 @@ class AnalyticsService:
     def export_csv(self, workspace_id: str) -> str:
         """Generates a comma-separated export of all vault documents and deadlines."""
         docs = self.doc_repo.list_by_workspace(workspace_id)
-        output = io.StringIO()
-        output.write("ID,Title,Category,IssueDate,ExpiryDate,IssuingAuthority,Status,RenewalCost,AutoRenew\n")
+        output = io.StringIO(newline="")
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow([
+            "ID",
+            "Title",
+            "Category",
+            "IssueDate",
+            "ExpiryDate",
+            "IssuingAuthority",
+            "Status",
+            "RenewalCost",
+            "AutoRenew",
+        ])
 
         for d in docs:
             issue_str = d.issue_date.isoformat() if d.issue_date else ""
             expiry_str = d.expiry_date.isoformat() if d.expiry_date else ""
-            output.write(
-                f'"{d.id}","{d.title}","{d.category}","{issue_str}","{expiry_str}",'
-                f'"{d.issuing_authority or ""}","{d.status}",{d.renewal_cost or 0.0},{d.auto_renew}\n'
-            )
+            writer.writerow([
+                d.id,
+                d.title,
+                d.category,
+                issue_str,
+                expiry_str,
+                d.issuing_authority or "",
+                d.status,
+                d.renewal_cost or 0.0,
+                d.auto_renew,
+            ])
         return output.getvalue()

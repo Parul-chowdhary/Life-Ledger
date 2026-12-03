@@ -4,6 +4,7 @@ Evaluates reminder schedules, generates responsive HTML email bodies,
 dispatches in-app alerts, and suppresses duplicate notifications within 24h windows.
 """
 from datetime import date, datetime, timedelta, timezone
+from html import escape
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 from lifeledger_models.entities.deadline import Deadline, NotificationAttempt, ReminderSchedule
@@ -54,6 +55,8 @@ class NotificationService:
     def render_email_html(deadline_title: str, due_date_str: str, days_left: int, cost: float) -> str:
         """Compiles clean, responsive HTML email alert."""
         urgency_color = "#dc2626" if days_left <= 7 else "#d97706" if days_left <= 30 else "#2563eb"
+        safe_deadline_title = escape(deadline_title)
+        safe_due_date = escape(due_date_str)
         return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -70,8 +73,8 @@ class NotificationService:
         This is an automated intelligence notification regarding an upcoming obligation:
       </p>
       <div style="background-color: #f1f5f9; border-left: 4px solid {urgency_color}; padding: 16px; margin: 20px 0; border-radius: 4px;">
-        <h3 style="margin: 0 0 8px 0; color: #0f172a; font-size: 18px;">{deadline_title}</h3>
-        <p style="margin: 4px 0; color: #475569;"><strong>Due Date:</strong> {due_date_str} (in {days_left} days)</p>
+        <h3 style="margin: 0 0 8px 0; color: #0f172a; font-size: 18px;">{safe_deadline_title}</h3>
+        <p style="margin: 4px 0; color: #475569;"><strong>Due Date:</strong> {safe_due_date} (in {days_left} days)</p>
         <p style="margin: 4px 0; color: #475569;"><strong>Estimated Cost:</strong> ${cost:,.2f}</p>
       </div>
       <p style="color: #64748b; font-size: 14px;">

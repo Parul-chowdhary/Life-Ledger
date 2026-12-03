@@ -2,11 +2,12 @@
 Domain Service Integration Tests.
 Verifies auth, storage, deadlines recurrence, warranty calculation, and analytics.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from lifeledger_core.exceptions import AuthenticationError
 from lifeledger_models.base import Base
 from lifeledger_models.entities.asset import Asset
 from lifeledger_models.entities.document import Document
@@ -43,6 +44,16 @@ def test_auth_registration_and_login(db_session):
     authed_user, session_model = auth_svc.authenticate("test_user@example.com", "TestPassword123!")
     assert authed_user.id == user.id
     assert session_model.token is not None
+
+
+def test_authentication_handles_sqlite_lockout_timestamp(db_session):
+    auth_svc = AuthService(db_session)
+    user, _ = auth_svc.register_user("locked@test.com", "Password123!", "Locked User")
+    user.locked_until = datetime.now(timezone.utc) + timedelta(minutes=10)
+    db_session.commit()
+
+    with pytest.raises(AuthenticationError, match="temporarily locked"):
+        auth_svc.authenticate("locked@test.com", "Password123!")
 
 
 def test_encrypted_storage_service(tmp_path):

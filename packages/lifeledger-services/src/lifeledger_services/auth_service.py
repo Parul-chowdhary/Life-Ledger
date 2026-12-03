@@ -66,8 +66,12 @@ class AuthService:
             raise AuthenticationError("Invalid email address or account is inactive")
 
         # Check account lockout
-        if user.locked_until and user.locked_until > datetime.now(timezone.utc):
-            remaining = int((user.locked_until - datetime.now(timezone.utc)).total_seconds() / 60)
+        locked_until = user.locked_until
+        if locked_until and locked_until.tzinfo is None:
+            locked_until = locked_until.replace(tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
+        if locked_until and locked_until > now:
+            remaining = int((locked_until - now).total_seconds() / 60)
             raise AuthenticationError(f"Account temporarily locked due to failed attempts. Try again in {remaining} minutes.")
 
         if not PasswordHasher.verify_password(password, user.password_hash):

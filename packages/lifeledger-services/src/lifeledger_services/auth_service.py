@@ -22,6 +22,9 @@ class AuthService:
         self.token_signer = TokenSigner()
 
     def register_user(self, email: str, password: str, full_name: str, role: str = "user") -> Tuple[User, Workspace]:
+        if role != "user":
+            raise ValidationError("Public registration only allows the user role")
+
         email_clean = email.strip().lower()
         if len(password) < 8:
             raise ValidationError("Password must be at least 8 characters long")

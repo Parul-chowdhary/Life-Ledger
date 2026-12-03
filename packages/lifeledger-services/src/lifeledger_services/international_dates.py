@@ -33,9 +33,18 @@ class InternationalDateParser:
         text = date_str.strip().lower()
 
         # 1. ISO 8601: YYYY-MM-DD
-        m = re.match(r"^(\d{4})[-/.](0[1-9]|1[0-2])[-/.](0[1-9]|[12]\d|3[01])$", text)
+        m = re.match(
+            r"^(?P<year>\d{4})(?P<separator>[-/.])"
+            r"(?P<month>0[1-9]|1[0-2])(?P=separator)"
+            r"(?P<day>0[1-9]|[12]\d|3[01])$",
+            text,
+        )
         if m:
-            return cls._safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            return cls._safe_date(
+                int(m.group("year")),
+                int(m.group("month")),
+                int(m.group("day")),
+            )
 
         # 2. Textual Month: "Oct 18, 2026" or "18 October 2026" or "October 18 2026"
         m = re.match(r"^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$", text)

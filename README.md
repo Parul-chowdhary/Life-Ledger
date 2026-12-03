@@ -67,8 +67,8 @@ LifeLedger is architected as a modular, package-separated enterprise monorepo:
 ### Installation
 ```bash
 # 1. Clone repository
-git clone https://github.com/lifeledger/lifeledger.git
-cd lifeledger
+git clone https://github.com/Parul-chowdhary/Life-Ledger.git
+cd Life-Ledger
 
 # 2. Install dependencies
 python -m pip install -r requirements.txt

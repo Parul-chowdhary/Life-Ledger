@@ -53,6 +53,8 @@ class InvertedIndex:
         self.phonetic_index: Dict[str, Set[str]] = defaultdict(set)
         # doc_id -> total terms
         self.doc_lengths: Dict[str, int] = {}
+        self.doc_terms: Dict[str, Set[str]] = {}
+        self.doc_phonetic_codes: Dict[str, Set[str]] = {}
         # doc_id -> {field: value}
         self.documents: Dict[str, Dict[str, Any]] = {}
 
@@ -60,6 +62,7 @@ class InvertedIndex:
         return [w.lower() for w in re.findall(r"\b[A-Za-z0-9_-]{2,}\b", text)]
 
     def add_document(self, doc_id: str, fields: Dict[str, Any]) -> None:
+        self.remove_document(doc_id)
         self.documents[doc_id] = fields
         all_text = " ".join(str(v) for v in fields.values())
         tokens = self._tokenize(all_text)
@@ -67,23 +70,37 @@ class InvertedIndex:
 
         # Count frequencies
         tf_counts: Dict[str, int] = defaultdict(int)
+        phonetic_codes: Set[str] = set()
         for t in tokens:
             tf_counts[t] += 1
             # Add phonetic soundex entry for alphabetic terms
             if t.isalpha():
-                self.phonetic_index[soundex(t)].add(doc_id)
+                code = soundex(t)
+                self.phonetic_index[code].add(doc_id)
+                phonetic_codes.add(code)
 
         for term, count in tf_counts.items():
             self.index[term][doc_id] = count
+        self.doc_terms[doc_id] = set(tf_counts)
+        self.doc_phonetic_codes[doc_id] = phonetic_codes
 
     def remove_document(self, doc_id: str) -> None:
-        if doc_id in self.documents:
-            del self.documents[doc_id]
-        if doc_id in self.doc_lengths:
-            del self.doc_lengths[doc_id]
-        for term in list(self.index.keys()):
-            if doc_id in self.index[term]:
-                del self.index[term][doc_id]
+        self.documents.pop(doc_id, None)
+        self.doc_lengths.pop(doc_id, None)
+
+        for term in self.doc_terms.pop(doc_id, set()):
+            postings = self.index.get(term)
+            if postings is not None:
+                postings.pop(doc_id, None)
+                if not postings:
+                    del self.index[term]
+
+        for code in self.doc_phonetic_codes.pop(doc_id, set()):
+            doc_ids = self.phonetic_index.get(code)
+            if doc_ids is not None:
+                doc_ids.discard(doc_id)
+                if not doc_ids:
+                    del self.phonetic_index[code]
 
     def search(self, query: str, workspace_id: Optional[str] = None, limit: int = 20) -> List[Dict[str, Any]]:
         query_tokens = self._tokenize(query)

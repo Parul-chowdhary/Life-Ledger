@@ -26,6 +26,7 @@ def test_international_date_parser_formats():
     # ISO 8601
     assert InternationalDateParser.parse("2026-10-18") == date(2026, 10, 18)
     assert InternationalDateParser.parse("2026/10/18") == date(2026, 10, 18)
+    assert InternationalDateParser.parse("2026.10.18") == date(2026, 10, 18)
 
     # Textual Month
     assert InternationalDateParser.parse("Oct 18, 2026") == date(2026, 10, 18)
@@ -40,6 +41,9 @@ def test_international_date_parser_formats():
     # Invalid / out of bounds
     assert InternationalDateParser.parse("invalid-date-string") is None
     assert InternationalDateParser.parse("2026-02-31") is None
+    assert InternationalDateParser.parse("2026-10/18") is None
+    assert InternationalDateParser.parse("2026/10.18") is None
+    assert InternationalDateParser.parse("2026.10-18") is None
 
 
 def test_currency_normalizer():

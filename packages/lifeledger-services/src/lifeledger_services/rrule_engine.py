@@ -97,8 +97,9 @@ class RecurrenceRule:
     def generate_occurrences(
         self, start_date: date, max_occurrences: int = 100
     ) -> Generator[date, None, None]:
-        """Generates successive occurrence dates matching the rule."""
+        """Generates occurrences, preserving the original day across short months."""
         current = start_date
+        anchor_day = start_date.day
         yielded = 0
 
         while yielded < max_occurrences:
@@ -115,11 +116,10 @@ class RecurrenceRule:
             elif self.freq == "WEEKLY":
                 current += timedelta(weeks=self.interval)
             elif self.freq == "MONTHLY":
-                # Increment month with clamp for shorter months
+                # Clamp shorter months without drifting the original day.
                 new_month = ((current.month - 1 + self.interval) % 12) + 1
                 new_year = current.year + ((current.month - 1 + self.interval) // 12)
-                # Handle 31st on 30-day month
-                day = min(current.day, self._days_in_month(new_year, new_month))
+                day = min(anchor_day, self._days_in_month(new_year, new_month))
                 current = date(new_year, new_month, day)
             elif self.freq == "YEARLY":
                 new_year = current.year + self.interval

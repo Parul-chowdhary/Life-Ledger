@@ -6,6 +6,7 @@ Includes executive summaries, category inventories, urgent obligations, and ICE 
 from datetime import date, datetime
 import io
 from typing import Any, Dict, List
+from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -66,8 +67,13 @@ class PDFReportGenerator:
         # Header Title
         elements.append(Paragraph("LifeLedger Vault Compliance Audit", title_style))
         today_str = datetime.utcnow().strftime("%B %d, %Y at %H:%M UTC")
+        safe_workspace_name = escape(workspace_name)
+        safe_owner_name = escape(owner_name)
         elements.append(
-            Paragraph(f"Workspace: <b>{workspace_name}</b> | Owner: {owner_name} | Generated: {today_str}", subtitle_style)
+            Paragraph(
+                f"Workspace: <b>{safe_workspace_name}</b> | Owner: {safe_owner_name} | Generated: {today_str}",
+                subtitle_style,
+            )
         )
 
         # 1. Executive Summary Table

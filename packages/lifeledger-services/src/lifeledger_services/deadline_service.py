@@ -11,6 +11,17 @@ from lifeledger_models.entities.document import Document
 from lifeledger_repositories.deadline_repository import DeadlineRepository
 
 
+def _escape_ical_text(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\n", "\\n")
+        .replace(",", "\\,")
+        .replace(";", "\\;")
+    )
+
+
 class DeadlineService:
     def __init__(self, session: Session):
         self.session = session
@@ -127,14 +138,15 @@ class DeadlineService:
 
         for dl in deadlines:
             due_str = dl.due_date.strftime("%Y%m%d")
+            description = f"Priority: {dl.priority.upper()}\nCost: ${dl.renewal_cost:,.2f}"
             lines.extend([
                 "BEGIN:VEVENT",
                 f"UID:lifeledger-dl-{dl.id}@lifeledger.internal",
                 f"DTSTAMP:{now_str}",
                 f"DTSTART;VALUE=DATE:{due_str}",
                 f"DTEND;VALUE=DATE:{due_str}",
-                f"SUMMARY:{dl.title}",
-                f"DESCRIPTION:Priority: {dl.priority.upper()}\\nCost: ${dl.renewal_cost:,.2f}",
+                f"SUMMARY:{_escape_ical_text(dl.title)}",
+                f"DESCRIPTION:{_escape_ical_text(description)}",
                 f"STATUS:{'CONFIRMED' if dl.status != 'completed' else 'COMPLETED'}",
                 "END:VEVENT",
             ])

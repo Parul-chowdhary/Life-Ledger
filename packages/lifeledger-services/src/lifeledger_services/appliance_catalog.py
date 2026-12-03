@@ -1,9 +1,12 @@
+
 """
 Appliance and Consumer Device Intelligence Catalog.
 Provides industry standard lifespans, manufacturer warranty guidelines,
 and routine maintenance schedule intervals.
 """
-from typing import Any, Dict, List, Optional
+
+from datetime import date
+from typing import Any, Dict, Optional, Tuple
 
 APPLIANCE_CATEGORIES = {
     "refrigerator": {
@@ -104,28 +107,70 @@ class ApplianceCatalog:
     @classmethod
     def get_category_info(cls, category_name: str) -> Optional[Dict[str, Any]]:
         norm = category_name.strip().lower().replace(" ", "_").replace("-", "_")
-        for k, v in APPLIANCE_CATEGORIES.items():
-            if k in norm or norm in k:
-                return v
+
+        for key, value in APPLIANCE_CATEGORIES.items():
+            if key in norm or norm in key:
+                return value
+
         return None
 
     @classmethod
-    def get_manufacturer_info(cls, brand_name: str) -> Optional[Dict[str, Any]]:
+    def get_manufacturer_info(
+        cls, brand_name: str
+    ) -> Optional[Dict[str, Any]]:
+        """Return manufacturer support and warranty information."""
         if not brand_name:
             return None
+
         brand_clean = brand_name.strip().title()
         return MANUFACTURER_DIRECTORY.get(brand_clean)
+
+    @classmethod
+    def get_manufacturer_support(
+        cls, brand_name: str
+    ) -> Optional[Dict[str, Any]]:
+        """Return manufacturer support and warranty information."""
+        return cls.get_manufacturer_info(brand_name)
+
+    @classmethod
+    def estimate_replacement_date(
+        cls, category: str, install_date: date
+    ) -> Tuple[date, bool]:
+        """Estimate replacement date and whether the appliance is end-of-life."""
+        cat_info = cls.get_category_info(category)
+        lifespan = (
+            cat_info["expected_lifespan_years"] if cat_info else 8
+        )
+
+        target_year = install_date.year + lifespan
+
+        try:
+            replacement_date = install_date.replace(year=target_year)
+        except ValueError:
+            # Handle February 29 when the target year is not a leap year.
+            replacement_date = install_date.replace(
+                year=target_year,
+                day=28,
+            )
+
+        is_end_of_life = date.today() >= replacement_date
+        return replacement_date, is_end_of_life
 
     @classmethod
     def estimate_remaining_lifespan(
         cls, category: str, purchase_year: int, current_year: int = 2026
     ) -> Dict[str, Any]:
-        """Calculates expected retirement horizon based on average category longevity."""
+        """Calculate expected retirement horizon based on average category longevity."""
         cat_info = cls.get_category_info(category)
-        expected_years = cat_info["expected_lifespan_years"] if cat_info else 8
+        expected_years = (
+            cat_info["expected_lifespan_years"] if cat_info else 8
+        )
+
         age = max(0, current_year - purchase_year)
         remaining = max(0, expected_years - age)
-        percent_consumed = min(100, int((age / expected_years) * 100))
+        percent_consumed = min(
+            100, int((age / expected_years) * 100)
+        )
 
         return {
             "expected_lifespan_years": expected_years,

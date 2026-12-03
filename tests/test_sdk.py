@@ -44,9 +44,25 @@ def test_sdk_model_validations():
     assert ws.days_remaining == 45
 
 
-def test_sdk_client_ping(client):
+def test_sdk_client_ping(client, monkeypatch):
     sdk = LifeLedgerClient(base_url="http://127.0.0.1:5000")
-    # Verify openapi spec fetch
+
+    response = client.get("/api/v1/docs")
+    assert response.status_code == 200
+
+    class MockResponse:
+        status_code = 200
+
+        def json(self):
+            return response.get_json()
+
+    def fake_request(method, url, **kwargs):
+        assert method == "GET"
+        assert url == "http://127.0.0.1:5000/api/v1/docs"
+        return MockResponse()
+
+    monkeypatch.setattr(sdk.session, "request", fake_request)
+
     spec = sdk.get_openapi_spec()
     assert "openapi" in spec
     assert spec["info"]["title"] == "LifeLedger Intelligence Platform API"

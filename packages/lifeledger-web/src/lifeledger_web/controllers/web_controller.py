@@ -219,6 +219,20 @@ def upload():
             flash("File and document title are required", "danger")
             return redirect(url_for("web.upload"))
 
+        expiry_date = None
+        if expiry_date_str:
+            try:
+                expiry_date = datetime.strptime(expiry_date_str, "%Y-%m-%d").date()
+            except ValueError:
+                flash("Expiry date must use YYYY-MM-DD format", "danger")
+                return redirect(url_for("web.upload"))
+
+        try:
+            renewal_cost = float(renewal_cost_str)
+        except ValueError:
+            flash("Renewal cost must be a number", "danger")
+            return redirect(url_for("web.upload"))
+
         file_bytes = file.read()
         filename = file.filename or "uploaded_document.pdf"
         mime_type = file.mimetype or "application/octet-stream"
@@ -229,20 +243,6 @@ def upload():
 
         # 2. Run OCR Extraction
         ocr_result = OCRService.parse_document(file_bytes, filename, mime_type)
-
-        # Parse expiry date
-        expiry_date = None
-        if expiry_date_str:
-            try:
-                expiry_date = datetime.strptime(expiry_date_str, "%Y-%m-%d").date()
-            except ValueError:
-                pass
-
-        renewal_cost = 0.0
-        try:
-            renewal_cost = float(renewal_cost_str)
-        except ValueError:
-            pass
 
         # 3. Create document record
         doc = Document(

@@ -90,6 +90,8 @@ class AnalyticsService:
             month_labels.append({"key": key, "label": label})
 
         for dl in deadlines:
+            if dl.status in {"completed", "dismissed"}:
+                continue
             if dl.due_date and dl.renewal_cost:
                 key = f"{dl.due_date.year}-{dl.due_date.month:02d}"
                 if key in monthly_buckets:

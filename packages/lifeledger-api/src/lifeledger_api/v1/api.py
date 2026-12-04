@@ -5,6 +5,7 @@ assets, iCalendar feed export, and OpenAPI 3.1 documentation.
 """
 from datetime import date
 from flask import Blueprint, Response, current_app, jsonify, request
+from lifeledger_repositories.deadline_repository import DeadlineRepository
 from lifeledger_services.analytics_service import AnalyticsService
 from lifeledger_services.asset_service import AssetService
 from lifeledger_services.auth_service import AuthService
@@ -26,15 +27,22 @@ def ping():
 @api_v1_bp.route("/deadlines/<deadline_id>/complete", methods=["PATCH"])
 def complete_deadline(deadline_id):
     session = get_db()
-    dl_svc = DeadlineService(session)
+    auth_service = AuthService(session)
 
-    # Find deadline
-    from lifeledger_models.entities.deadline import Deadline
-    dl = session.get(Deadline, deadline_id)
+    token = request.cookies.get("lifeledger_session")
+    user = auth_service.validate_session(token) if token else None
+    if not user:
+        return jsonify({"error": "Authentication required"}), 401
+
+    workspace = auth_service.get_user_default_workspace(user.id)
+    if not workspace:
+        return jsonify({"error": "Workspace not found"}), 404
+
+    dl = DeadlineRepository(session).get_by_id_scoped(deadline_id, workspace.id)
     if not dl:
         return jsonify({"error": "Deadline not found"}), 404
 
-    updated = dl_svc.complete_deadline(deadline_id, dl.workspace_id)
+    updated = DeadlineService(session).complete_deadline(deadline_id, workspace.id)
     return jsonify({
         "success": True,
         "deadline_id": deadline_id,
@@ -87,7 +95,12 @@ def openapi_spec():
                 "patch": {
                     "summary": "Mark deadline completed and trigger recurrence rollover",
                     "parameters": [{"name": "id", "in": "path", "required": True}],
-                    "responses": {"200": {"description": "Deadline updated"}}
+                    "security": [{"sessionCookie": []}],
+                    "responses": {
+                        "200": {"description": "Deadline updated"},
+                        "401": {"description": "Authentication required"},
+                        "404": {"description": "Deadline or workspace not found"},
+                    },
                 }
             },
             "/api/v1/deadlines/ical": {

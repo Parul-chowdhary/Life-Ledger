@@ -120,7 +120,11 @@ class TokenSigner:
     """Generates and verifies cryptographically signed tokens with expiration (e.g. for password reset, shared links)."""
 
     def __init__(self, secret_key: Optional[str] = None):
-        self.secret = (secret_key or os.environ.get("SECRET_KEY", "lifeledger-default-secret-key-2026")).encode("utf-8")
+        self.secret = (
+            secret_key
+            or os.environ.get("SECRET_KEY")
+            or settings.secret_key
+        ).encode("utf-8")
 
     def create_token(self, payload: str, expires_in_seconds: int = 900) -> str:
         expire_at = int(time.time()) + expires_in_seconds

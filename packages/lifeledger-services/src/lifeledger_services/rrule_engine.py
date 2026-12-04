@@ -23,7 +23,11 @@ class RecurrenceRule:
         self.freq = freq.upper()
         if self.freq not in ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]:
             raise ValueError(f"Unsupported recurrence frequency: {freq}")
-        self.interval = max(1, interval)
+        if interval < 1:
+            raise ValueError("Recurrence interval must be positive")
+        if count is not None and count < 1:
+            raise ValueError("Recurrence count must be positive")
+        self.interval = interval
         self.count = count
         self.until = until
         self.bymonthday = bymonthday or []
@@ -43,7 +47,9 @@ class RecurrenceRule:
                 k, v = p.split("=", 1)
                 kv[k.upper()] = v
 
-        freq = kv.get("FREQ", "YEARLY")
+        freq = kv.get("FREQ")
+        if not freq:
+            raise ValueError("Recurrence rule must include FREQ")
         interval = int(kv.get("INTERVAL", 1))
         count = int(kv["COUNT"]) if "COUNT" in kv else None
 
@@ -55,8 +61,8 @@ class RecurrenceRule:
                     until = datetime.strptime(u_str, "%Y%m%dT%H%M%SZ").date()
                 else:
                     until = datetime.strptime(u_str, "%Y%m%d").date()
-            except ValueError:
-                pass
+            except ValueError as e:
+                raise ValueError("Invalid UNTIL value in recurrence rule") from e
 
         bymonthday = [int(x) for x in kv["BYMONTHDAY"].split(",")] if "BYMONTHDAY" in kv else []
         byday = kv["BYDAY"].split(",") if "BYDAY" in kv else []

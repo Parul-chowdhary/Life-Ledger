@@ -136,6 +136,7 @@ class DeadlineService:
 
         for dl in deadlines:
             due_date_lines = _format_icalendar_date_range(dl.due_date, dl.due_date)
+            ical_status = "CANCELLED" if dl.status == "dismissed" else "CONFIRMED"
             lines.extend([
                 "BEGIN:VEVENT",
                 f"UID:lifeledger-dl-{dl.id}@lifeledger.internal",
@@ -143,7 +144,7 @@ class DeadlineService:
                 *due_date_lines,
                 f"SUMMARY:{dl.title}",
                 f"DESCRIPTION:Priority: {dl.priority.upper()}\\nCost: ${dl.renewal_cost:,.2f}",
-                f"STATUS:{'CONFIRMED' if dl.status != 'completed' else 'COMPLETED'}",
+                f"STATUS:{ical_status}",
                 "END:VEVENT",
             ])
 

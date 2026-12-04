@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from lifeledger_models.entities.deadline import Deadline, ReminderSchedule
 from lifeledger_models.entities.document import Document
 from lifeledger_repositories.deadline_repository import DeadlineRepository
+from lifeledger_services.rrule_engine import RecurrenceRule
 
 
 def _format_icalendar_date_range(start_date: date, inclusive_end_date: date) -> List[str]:
@@ -87,35 +88,32 @@ class DeadlineService:
         # Handle recurrence rollover
         next_deadline = None
         if deadline.recurrence_rule:
-            # Simple RFC 5545 interval parsing
-            next_date = deadline.due_date
-            if "YEARLY" in deadline.recurrence_rule:
-                try:
-                    next_date = next_date.replace(year=next_date.year + 1)
-                except ValueError:
-                    next_date = next_date + timedelta(days=365)
-            elif "MONTHLY" in deadline.recurrence_rule:
-                # Add 30 days approximation
-                next_date = next_date + timedelta(days=30)
-            elif "WEEKLY" in deadline.recurrence_rule:
-                next_date = next_date + timedelta(days=7)
+            recurrence = RecurrenceRule.from_string(deadline.recurrence_rule)
+            next_date = recurrence.get_next_occurrence(deadline.due_date)
 
-            next_deadline = Deadline(
-                workspace_id=deadline.workspace_id,
-                document_id=deadline.document_id,
-                title=deadline.title,
-                due_date=next_date,
-                recurrence_rule=deadline.recurrence_rule,
-                priority=deadline.priority,
-                status="upcoming",
-                renewal_cost=deadline.renewal_cost,
-                notes=deadline.notes,
-            )
-            self.session.add(next_deadline)
-            self.session.flush()
+            if next_date:
+                next_deadline = Deadline(
+                    workspace_id=deadline.workspace_id,
+                    document_id=deadline.document_id,
+                    title=deadline.title,
+                    due_date=next_date,
+                    recurrence_rule=deadline.recurrence_rule,
+                    priority=deadline.priority,
+                    status="upcoming",
+                    renewal_cost=deadline.renewal_cost,
+                    notes=deadline.notes,
+                )
+                self.session.add(next_deadline)
+                self.session.flush()
 
-            for days in [30, 7, 1, 0]:
-                self.session.add(ReminderSchedule(deadline_id=next_deadline.id, days_before=days, channel="in_app"))
+                for days in [30, 7, 1, 0]:
+                    self.session.add(
+                        ReminderSchedule(
+                            deadline_id=next_deadline.id,
+                            days_before=days,
+                            channel="in_app",
+                        )
+                    )
 
         self.session.commit()
         return next_deadline or deadline

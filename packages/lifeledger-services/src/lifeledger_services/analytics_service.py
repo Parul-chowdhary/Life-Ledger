@@ -6,7 +6,7 @@ computes personal paperwork health scores, and generates streaming CSV exports.
 from collections import defaultdict
 from datetime import date, datetime
 import io
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, TypeVar
 from sqlalchemy.orm import Session
 from lifeledger_models.entities.asset import Asset
 from lifeledger_models.entities.deadline import Deadline
@@ -14,6 +14,9 @@ from lifeledger_models.entities.document import Document
 from lifeledger_repositories.asset_repository import AssetRepository
 from lifeledger_repositories.deadline_repository import DeadlineRepository
 from lifeledger_repositories.document_repository import DocumentRepository
+
+Record = TypeVar("Record")
+ANALYTICS_PAGE_SIZE = 100
 
 
 class AnalyticsService:
@@ -23,10 +26,34 @@ class AnalyticsService:
         self.deadline_repo = DeadlineRepository(session)
         self.asset_repo = AssetRepository(session)
 
+    @staticmethod
+    def _list_all_pages(
+        list_page: Callable[..., List[Record]],
+        workspace_id: str,
+        **filters: Any,
+    ) -> List[Record]:
+        records: List[Record] = []
+        offset = 0
+        while True:
+            page = list_page(
+                workspace_id,
+                limit=ANALYTICS_PAGE_SIZE,
+                offset=offset,
+                **filters,
+            )
+            records.extend(page)
+            if len(page) < ANALYTICS_PAGE_SIZE:
+                return records
+            offset += len(page)
+
     def get_dashboard_metrics(self, workspace_id: str) -> Dict[str, Any]:
         """Calculates high-level cockpit metrics for dashboard tiles."""
-        docs = self.doc_repo.list_by_workspace(workspace_id)
-        deadlines = self.deadline_repo.list_by_workspace(workspace_id, status=None)
+        docs = self._list_all_pages(self.doc_repo.list_by_workspace, workspace_id)
+        deadlines = self._list_all_pages(
+            self.deadline_repo.list_by_workspace,
+            workspace_id,
+            status=None,
+        )
         assets = self.asset_repo.list_by_workspace(workspace_id)
 
         today = date.today()
@@ -72,7 +99,11 @@ class AnalyticsService:
 
     def get_12_month_cashflow_forecast(self, workspace_id: str) -> List[Dict[str, Any]]:
         """Projects monthly renewal liability for the next 12 months."""
-        deadlines = self.deadline_repo.list_by_workspace(workspace_id, status=None)
+        deadlines = self._list_all_pages(
+            self.deadline_repo.list_by_workspace,
+            workspace_id,
+            status=None,
+        )
         today = date.today()
 
         monthly_buckets: Dict[str, float] = defaultdict(float)
@@ -104,7 +135,7 @@ class AnalyticsService:
 
     def get_category_distribution(self, workspace_id: str) -> List[Dict[str, Any]]:
         """Returns document counts grouped by category."""
-        docs = self.doc_repo.list_by_workspace(workspace_id)
+        docs = self._list_all_pages(self.doc_repo.list_by_workspace, workspace_id)
         counts: Dict[str, int] = defaultdict(int)
         for d in docs:
             counts[d.category] += 1

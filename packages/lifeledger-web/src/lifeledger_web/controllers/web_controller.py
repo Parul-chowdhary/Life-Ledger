@@ -11,6 +11,7 @@ from flask import (
     Blueprint, Response, current_app, flash, g, make_response,
     redirect, render_template, request, send_file, url_for
 )
+from lifeledger_core.config import settings
 from lifeledger_core.exceptions import LifeLedgerException
 from lifeledger_models.entities.document import Document, DocumentVersion
 from lifeledger_repositories.asset_repository import AssetRepository
@@ -32,6 +33,11 @@ web_bp = Blueprint("web", __name__, template_folder="../templates", static_folde
 def get_db_session():
     """Retrieves the request-scoped SQLAlchemy database session."""
     return current_app.extensions["sqlalchemy_session"]()
+
+
+def _secure_session_cookie() -> bool:
+    """Require HTTPS transport for session cookies in production."""
+    return settings.app_env.strip().lower() in {"prod", "production"}
 
 
 def get_current_user():
@@ -103,6 +109,7 @@ def login():
                 "lifeledger_session",
                 session_model.token,
                 httponly=True,
+                secure=_secure_session_cookie(),
                 samesite="Lax",
                 max_age=14 * 86400,
             )
@@ -142,7 +149,7 @@ def logout():
         auth_service.logout(token)
 
     resp = make_response(redirect(url_for("web.landing")))
-    resp.delete_cookie("lifeledger_session")
+    resp.delete_cookie("lifeledger_session", secure=_secure_session_cookie())
     flash("You have been signed out safely.", "success")
     return resp
 

@@ -58,15 +58,34 @@ class LifeLedgerClient:
         except requests.RequestException as e:
             raise LifeLedgerSDKError(f"Connection failure to {url}: {str(e)}") from e
 
+    @staticmethod
+    def _json_response(resp: requests.Response) -> Dict[str, Any]:
+        try:
+            data = resp.json()
+        except ValueError as e:
+            raise LifeLedgerSDKError(
+                "Invalid JSON response from LifeLedger API",
+                status_code=resp.status_code,
+                response_body=resp.text,
+            ) from e
+
+        if not isinstance(data, dict):
+            raise LifeLedgerSDKError(
+                "Expected a JSON object response from LifeLedger API",
+                status_code=resp.status_code,
+                response_body=resp.text,
+            )
+        return data
+
     # Health & Ping
     def ping(self) -> Dict[str, Any]:
         resp = self._request("GET", "/api/v1/ping")
-        return resp.json()
+        return self._json_response(resp)
 
     # Deadlines Operations
     def complete_deadline(self, deadline_id: str) -> Dict[str, Any]:
         resp = self._request("PATCH", f"/api/v1/deadlines/{deadline_id}/complete")
-        return resp.json()
+        return self._json_response(resp)
 
     def export_ical(self) -> str:
         resp = self._request("GET", "/api/v1/deadlines/ical")
@@ -75,7 +94,7 @@ class LifeLedgerClient:
     # OpenAPI Docs
     def get_openapi_spec(self) -> Dict[str, Any]:
         resp = self._request("GET", "/api/v1/docs")
-        return resp.json()
+        return self._json_response(resp)
 
     # Document Export
     def export_vault_csv(self) -> str:

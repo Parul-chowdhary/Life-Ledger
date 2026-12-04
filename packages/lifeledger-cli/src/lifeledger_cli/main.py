@@ -3,6 +3,7 @@ LifeLedger Command-Line Interface (CLI).
 Provides terminal commands to inspect vault documents, track upcoming deadlines,
 evaluate warranties, and trigger backups.
 """
+import os
 import sys
 from pathlib import Path
 import click
@@ -22,9 +23,18 @@ except ImportError:
 @click.option("--url", default="http://127.0.0.1:5000", help="Base URL of LifeLedger server")
 @click.pass_context
 def cli(ctx, url):
-    """LifeLedger — Personal Document, Warranty and Deadline Intelligence CLI."""
+    """LifeLedger — Personal Document, Warranty and Deadline Intelligence CLI.
+
+    Authenticated commands use LIFELEDGER_SESSION_TOKEN.
+    """
     ctx.ensure_object(dict)
     ctx.obj["BASE_URL"] = url.rstrip("/")
+    ctx.obj["SESSION_TOKEN"] = os.environ.get("LIFELEDGER_SESSION_TOKEN")
+
+
+def _session_cookies(ctx):
+    token = ctx.obj.get("SESSION_TOKEN")
+    return {"lifeledger_session": token} if token else {}
 
 
 @cli.command()
@@ -56,7 +66,7 @@ def complete_deadline(ctx, deadline_id):
     """Marks a deadline as completed and triggers recurrence rollover."""
     url = f"{ctx.obj['BASE_URL']}/api/v1/deadlines/{deadline_id}/complete"
     try:
-        resp = requests.patch(url, timeout=10)
+        resp = requests.patch(url, timeout=10, cookies=_session_cookies(ctx))
         if resp.status_code == 200:
             data = resp.json()
             click.echo(f"[+] Successfully marked deadline {deadline_id} as completed!")
@@ -81,7 +91,7 @@ def export_ical(ctx, output):
     """Exports RFC 5545 iCalendar feed to a file."""
     url = f"{ctx.obj['BASE_URL']}/api/v1/deadlines/ical"
     try:
-        resp = requests.get(url, timeout=10)
+        resp = requests.get(url, timeout=10, cookies=_session_cookies(ctx))
         if resp.status_code == 200:
             with open(output, "w", encoding="utf-8") as f:
                 f.write(resp.text)
@@ -99,7 +109,7 @@ def export_csv(ctx, output):
     """Exports vault metadata to a CSV file."""
     url = f"{ctx.obj['BASE_URL']}/analytics/export-csv"
     try:
-        resp = requests.get(url, timeout=10)
+        resp = requests.get(url, timeout=10, cookies=_session_cookies(ctx))
         if resp.status_code == 200:
             with open(output, "w", encoding="utf-8") as f:
                 f.write(resp.text)

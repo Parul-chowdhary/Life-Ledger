@@ -6,6 +6,58 @@ vault filtering, and iCalendar feed export.
 import pytest
 
 
+def test_ical_export_requires_authenticated_session(client):
+    response = client.get("/api/v1/deadlines/ical")
+
+    assert response.status_code == 401
+    assert response.json == {"error": "Authentication required"}
+
+
+def test_ical_export_uses_authenticated_users_workspace(client, monkeypatch):
+    from types import SimpleNamespace
+
+    import lifeledger_api.v1.api as api
+
+    exported_workspace_ids = []
+
+    class AuthServiceStub:
+        def __init__(self, session):
+            pass
+
+        def validate_session(self, token):
+            assert token == "valid-session"
+            return SimpleNamespace(id="authenticated-user")
+
+        def get_user_default_workspace(self, user_id):
+            assert user_id == "authenticated-user"
+            return SimpleNamespace(id="user-workspace")
+
+    class DeadlineServiceStub:
+        def __init__(self, session):
+            pass
+
+        def export_icalendar(self, workspace_id):
+            exported_workspace_ids.append(workspace_id)
+            return "BEGIN:VCALENDAR\r\nEND:VCALENDAR"
+
+    class SessionStub:
+        def query(self, model):
+            return self
+
+        def first(self):
+            return SimpleNamespace(id="unrelated-first-workspace")
+
+    monkeypatch.setattr(api, "get_db", SessionStub)
+    monkeypatch.setattr(api, "AuthService", AuthServiceStub)
+    monkeypatch.setattr(api, "DeadlineService", DeadlineServiceStub)
+    client.set_cookie("lifeledger_session", "valid-session")
+
+    response = client.get("/api/v1/deadlines/ical")
+
+    assert response.status_code == 200
+    assert exported_workspace_ids == ["user-workspace"]
+
+
 def test_landing_page(client):
     response = client.get("/")
     assert response.status_code == 200
@@ -63,3 +115,7 @@ def test_api_ping_and_docs(client):
     docs_resp = client.get("/api/v1/docs")
     assert docs_resp.status_code == 200
     assert "openapi" in docs_resp.json
+    ical_operation = docs_resp.json["paths"]["/api/v1/deadlines/ical"]["get"]
+    assert ical_operation["security"] == [{"sessionCookie": []}]
+    security_schemes = docs_resp.json["components"]["securitySchemes"]
+    assert security_schemes["sessionCookie"]["name"] == "lifeledger_session"

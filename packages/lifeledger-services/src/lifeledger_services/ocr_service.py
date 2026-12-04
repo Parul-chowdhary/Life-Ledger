@@ -8,6 +8,7 @@ import io
 import re
 from typing import Any, Dict, List, Optional
 from PIL import Image, ImageEnhance, ImageFilter
+from lifeledger_services.international_dates import InternationalDateParser
 
 try:
     import pypdf
@@ -124,6 +125,8 @@ class OCRService:
             if match:
                 found_date = match.group(1)
                 break
+        if found_date and InternationalDateParser.parse(found_date) is None:
+            found_date = None
 
         extracted_fields.append({
             "key": "expiry_date",

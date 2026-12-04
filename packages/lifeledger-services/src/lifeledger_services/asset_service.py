@@ -48,13 +48,19 @@ class AssetService:
                 "percent_elapsed": max(10, min(80, 100 - int(days_remaining / 10))),
             }
 
-    def calculate_depreciation(self, asset: Asset, useful_life_years: int = 5) -> Dict[str, float]:
+    def calculate_depreciation(
+        self,
+        asset: Asset,
+        useful_life_years: int = 5,
+        current_date: Optional[date] = None,
+    ) -> Dict[str, float]:
         """Calculates current book value using straight-line depreciation."""
         if not asset.purchase_price or not asset.purchase_date:
             return {"current_value": 0.0, "annual_depreciation": 0.0}
 
         annual_depreciation = asset.purchase_price / max(1, useful_life_years)
-        years_held = (date.today() - asset.purchase_date).days / 365.25
+        today = current_date or date.today()
+        years_held = max(0, (today - asset.purchase_date).days / 365.25)
         depreciated = min(asset.purchase_price, annual_depreciation * years_held)
         current_value = max(0.0, asset.purchase_price - depreciated)
 

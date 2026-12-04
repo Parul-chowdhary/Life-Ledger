@@ -76,3 +76,16 @@ def test_completion_does_not_create_occurrence_past_rule_end(start_date, rule):
 def test_recurrence_rule_requires_frequency():
     with pytest.raises(ValueError, match="must include FREQ"):
         RecurrenceRule.from_string("INTERVAL=2")
+
+
+@pytest.mark.parametrize(
+    ("rule", "message"),
+    [
+        ("FREQ=DAILY;INTERVAL=0", "interval must be positive"),
+        ("FREQ=DAILY;COUNT=0", "count must be positive"),
+        ("FREQ=DAILY;UNTIL=20260231", "Invalid UNTIL value"),
+    ],
+)
+def test_recurrence_rule_rejects_invalid_bounds(rule, message):
+    with pytest.raises(ValueError, match=message):
+        RecurrenceRule.from_string(rule)

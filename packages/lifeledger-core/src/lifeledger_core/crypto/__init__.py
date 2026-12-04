@@ -11,6 +11,7 @@ import secrets
 import time
 from typing import Optional, Tuple
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from lifeledger_core.config import settings
 from lifeledger_core.exceptions import CryptographicError
 
 try:
@@ -38,8 +39,7 @@ class AESGCMCipher:
 
     def __init__(self, key: Optional[bytes] = None):
         if key is None:
-            # 256-bit default or from environment
-            master = os.environ.get("LIFELEDGER_MASTER_KEY", "default-dev-master-encryption-key-32b!")
+            master = os.environ.get("LIFELEDGER_MASTER_KEY") or settings.master_encryption_key
             self.key = hashlib.sha256(master.encode("utf-8")).digest()
         else:
             if len(key) != 32:
@@ -120,7 +120,11 @@ class TokenSigner:
     """Generates and verifies cryptographically signed tokens with expiration (e.g. for password reset, shared links)."""
 
     def __init__(self, secret_key: Optional[str] = None):
-        self.secret = (secret_key or os.environ.get("SECRET_KEY", "lifeledger-default-secret-key-2026")).encode("utf-8")
+        self.secret = (
+            secret_key
+            or os.environ.get("SECRET_KEY")
+            or settings.secret_key
+        ).encode("utf-8")
 
     def create_token(self, payload: str, expires_in_seconds: int = 900) -> str:
         expire_at = int(time.time()) + expires_in_seconds

@@ -83,6 +83,9 @@ Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. Default log
 * **Demo User:** `sarah@example.com` / `Password123!`
 * **Admin User:** `admin@lifeledger.internal` / `AdminSecret2026!`
 
+For authenticated CLI commands, set `LIFELEDGER_SESSION_TOKEN` in the environment. The CLI
+sends it as the `lifeledger_session` cookie without printing the token.
+
 ---
 
 ## Verification & Metric Auditing

@@ -35,10 +35,14 @@ class CurrencyNormalizer:
     def extract_financial_summary(cls, text: str) -> Dict[str, Any]:
         """Identifies total, subtotal, and tax amounts from document text."""
         currency = "USD"
-        for sym, code in CURRENCY_SYMBOLS.items():
-            if sym in text:
-                currency = code
-                break
+        currency_code = re.search(r"\b(CAD|AUD|USD)\b", text, re.IGNORECASE)
+        if currency_code:
+            currency = currency_code.group(1).upper()
+        else:
+            for sym, code in CURRENCY_SYMBOLS.items():
+                if sym in text:
+                    currency = code
+                    break
 
         # Patterns for totals
         total = None

@@ -53,12 +53,12 @@ class AnalyticsService:
 
         # Health score calculation
         total_docs = len(docs)
-        if total_docs == 0:
-            health_score = 100
-        else:
-            missing_dates = sum(1 for d in docs if not d.expiry_date and d.category in ["insurance", "warranty", "bill"])
-            penalty = (missing_dates * 8) + (overdue_count * 15)
-            health_score = max(35, min(100, 100 - penalty))
+        missing_dates = sum(
+            1 for d in docs
+            if not d.expiry_date and d.category in ["insurance", "warranty", "bill"]
+        )
+        penalty = (missing_dates * 8) + (overdue_count * 15)
+        health_score = max(35, min(100, 100 - penalty))
 
         return {
             "total_documents": total_docs,

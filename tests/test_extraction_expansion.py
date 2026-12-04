@@ -55,3 +55,10 @@ def test_currency_normalizer():
     assert fin["total"] == 480.0
     assert fin["tax"] == 30.0
     assert fin["subtotal"] == 450.0
+
+
+def test_currency_normalizer_preserves_negative_amounts():
+    assert CurrencyNormalizer.parse_amount("($1,234.50)") == -1234.5
+
+    fin = CurrencyNormalizer.extract_financial_summary("Total: -$30.00")
+    assert fin["total"] == -30.0

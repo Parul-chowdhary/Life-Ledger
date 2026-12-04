@@ -24,10 +24,14 @@ class CurrencyNormalizer:
     def parse_amount(cls, text: str) -> Optional[float]:
         if not text:
             return None
-        # Clean currency symbols and commas
+        amount_text = text.strip()
+        is_negative = amount_text.startswith("-") or (
+            amount_text.startswith("(") and amount_text.endswith(")")
+        )
         clean = re.sub(r"[^\d.]", "", text.strip())
         try:
-            return float(clean)
+            amount = float(clean)
+            return -amount if is_negative else amount
         except ValueError:
             return None
 
@@ -43,7 +47,7 @@ class CurrencyNormalizer:
         # Patterns for totals
         total = None
         m_total = re.search(
-            r"\b(?:Grand Total|Amount Due|Balance Due|Total Paid|Total)[:\s]*\$?\s*([\d,]+(?:\.\d{2})?)",
+            r"\b(?:Grand Total|Amount Due|Balance Due|Total Paid|Total)[:\s]*(-?\s*\$?\s*[\d,]+(?:\.\d{2})?)",
             text,
             re.IGNORECASE,
         )
@@ -53,7 +57,7 @@ class CurrencyNormalizer:
         # Patterns for tax
         tax = None
         m_tax = re.search(
-            r"\b(?:Tax|Sales Tax|VAT|GST)[:\s]*\$?\s*([\d,]+(?:\.\d{2})?)",
+            r"\b(?:Tax|Sales Tax|VAT|GST)[:\s]*(-?\s*\$?\s*[\d,]+(?:\.\d{2})?)",
             text,
             re.IGNORECASE,
         )
@@ -63,7 +67,7 @@ class CurrencyNormalizer:
         # Patterns for subtotal
         subtotal = None
         m_sub = re.search(
-            r"\b(?:Subtotal|Net Amount)[:\s]*\$?\s*([\d,]+(?:\.\d{2})?)",
+            r"\b(?:Subtotal|Net Amount)[:\s]*(-?\s*\$?\s*[\d,]+(?:\.\d{2})?)",
             text,
             re.IGNORECASE,
         )

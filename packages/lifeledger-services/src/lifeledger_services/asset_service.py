@@ -79,7 +79,17 @@ class AssetService:
 
         today_str = date.today().strftime("%B %d, %Y")
         purchase_date_str = asset.purchase_date.strftime("%B %d, %Y") if asset.purchase_date else "N/A"
-        warranty_expiry_str = asset.warranty_expiry_date.strftime("%B %d, %Y") if asset.warranty_expiry_date else "Active"
+        if asset.warranty_expiry_date:
+            warranty_expiry_str = asset.warranty_expiry_date.strftime("%B %d, %Y")
+            if asset.warranty_expiry_date < date.today():
+                coverage_statement = f"The recorded warranty expired on {warranty_expiry_str}."
+            else:
+                coverage_statement = f"The recorded warranty is listed through {warranty_expiry_str}."
+        else:
+            warranty_expiry_str = "Not recorded"
+            coverage_statement = (
+                "No warranty expiry date is recorded; please confirm coverage with the manufacturer."
+            )
 
         letter_content = f"""Date: {today_str}
 
@@ -98,7 +108,7 @@ Dear Customer Support Team,
 
 I am writing to formally submit a warranty repair/replacement claim for my {asset.name} (Model: {asset.model_number or 'N/A'}, Serial Number: {asset.serial_number or 'N/A'}), purchased on {purchase_date_str}.
 
-According to the manufacturer terms, this product is covered under limited warranty through {warranty_expiry_str}. The device is currently within its valid warranty protection period.
+Warranty coverage record: {coverage_statement}
 
 NATURE OF DEFECT / FAILURE:
 {defect_description}

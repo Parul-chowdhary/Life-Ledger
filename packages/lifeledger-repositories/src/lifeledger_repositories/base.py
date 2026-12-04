@@ -22,6 +22,10 @@ class BaseRepository(Generic[T]):
         return self.session.get(self.model_class, id_)
 
     def list_all(self, limit: int = 100, offset: int = 0) -> List[T]:
+        if limit < 0:
+            raise ValueError("limit must be non-negative")
+        if offset < 0:
+            raise ValueError("offset must be non-negative")
         stmt = select(self.model_class).limit(limit).offset(offset)
         return list(self.session.scalars(stmt).all())
 

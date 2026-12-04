@@ -51,13 +51,14 @@ def export_ical():
 
     token = request.cookies.get("lifeledger_session")
     user = auth_service.validate_session(token) if token else None
+    if not user:
+        return jsonify({"error": "Authentication required"}), 401
 
-    # Get workspace id
-    from lifeledger_models.entities.workspace import Workspace
-    ws = session.query(Workspace).first()
-    ws_id = ws.id if ws else "default"
+    workspace = auth_service.get_user_default_workspace(user.id)
+    if not workspace:
+        return jsonify({"error": "Workspace not found"}), 404
 
-    ical_content = dl_svc.export_icalendar(ws_id)
+    ical_content = dl_svc.export_icalendar(workspace.id)
     return Response(
         ical_content,
         mimetype="text/calendar",
@@ -92,9 +93,23 @@ def openapi_spec():
             "/api/v1/deadlines/ical": {
                 "get": {
                     "summary": "Export iCalendar .ics stream",
-                    "responses": {"200": {"description": "RFC 5545 calendar stream"}}
+                    "security": [{"sessionCookie": []}],
+                    "responses": {
+                        "200": {"description": "RFC 5545 calendar stream"},
+                        "401": {"description": "Authentication required"},
+                        "404": {"description": "Workspace not found"},
+                    },
                 }
             }
-        }
+        },
+        "components": {
+            "securitySchemes": {
+                "sessionCookie": {
+                    "type": "apiKey",
+                    "in": "cookie",
+                    "name": "lifeledger_session",
+                }
+            }
+        },
     }
     return jsonify(spec)

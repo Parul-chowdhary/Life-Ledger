@@ -3,6 +3,7 @@ Appliance and Consumer Device Intelligence Catalog.
 Provides industry standard lifespans, manufacturer warranty guidelines,
 and routine maintenance schedule intervals.
 """
+from datetime import date
 from typing import Any, Dict, List, Optional
 
 APPLIANCE_CATEGORIES = {
@@ -118,12 +119,13 @@ class ApplianceCatalog:
 
     @classmethod
     def estimate_remaining_lifespan(
-        cls, category: str, purchase_year: int, current_year: int = 2026
+        cls, category: str, purchase_year: int, current_year: Optional[int] = None
     ) -> Dict[str, Any]:
         """Calculates expected retirement horizon based on average category longevity."""
         cat_info = cls.get_category_info(category)
         expected_years = cat_info["expected_lifespan_years"] if cat_info else 8
-        age = max(0, current_year - purchase_year)
+        reference_year = date.today().year if current_year is None else current_year
+        age = max(0, reference_year - purchase_year)
         remaining = max(0, expected_years - age)
         percent_consumed = min(100, int((age / expected_years) * 100))
 

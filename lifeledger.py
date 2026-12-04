@@ -11,6 +11,5 @@ sys.path.insert(0, str(ROOT_DIR / "packages" / "lifeledger-cli" / "src"))
 sys.path.insert(0, str(ROOT_DIR / "packages" / "lifeledger-sdk-py" / "src"))
 
 from lifeledger_cli.main import cli
-
 if __name__ == "__main__":
     cli(obj={})

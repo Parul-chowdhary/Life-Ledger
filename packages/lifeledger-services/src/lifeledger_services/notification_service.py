@@ -51,9 +51,15 @@ class NotificationService:
         return dispatches
 
     @staticmethod
-    def render_email_html(deadline_title: str, due_date_str: str, days_left: int, cost: float) -> str:
+    def render_email_html(
+        deadline_title: str,
+        due_date_str: str,
+        days_left: int,
+        cost: Optional[float],
+    ) -> str:
         """Compiles clean, responsive HTML email alert."""
         urgency_color = "#dc2626" if days_left <= 7 else "#d97706" if days_left <= 30 else "#2563eb"
+        cost_display = f"${cost:,.2f}" if cost is not None else "Not provided"
         return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -72,7 +78,7 @@ class NotificationService:
       <div style="background-color: #f1f5f9; border-left: 4px solid {urgency_color}; padding: 16px; margin: 20px 0; border-radius: 4px;">
         <h3 style="margin: 0 0 8px 0; color: #0f172a; font-size: 18px;">{deadline_title}</h3>
         <p style="margin: 4px 0; color: #475569;"><strong>Due Date:</strong> {due_date_str} (in {days_left} days)</p>
-        <p style="margin: 4px 0; color: #475569;"><strong>Estimated Cost:</strong> ${cost:,.2f}</p>
+        <p style="margin: 4px 0; color: #475569;"><strong>Estimated Cost:</strong> {cost_display}</p>
       </div>
       <p style="color: #64748b; font-size: 14px;">
         Review this record and mark it completed or renew it from your LifeLedger Dashboard.

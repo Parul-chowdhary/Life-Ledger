@@ -21,7 +21,15 @@ class BaseRepository(Generic[T]):
     def get_by_id(self, id_: str) -> Optional[T]:
         return self.session.get(self.model_class, id_)
 
+    @staticmethod
+    def _validate_pagination(limit: int, offset: int = 0) -> None:
+        if limit < 0:
+            raise ValueError("limit must be non-negative")
+        if offset < 0:
+            raise ValueError("offset must be non-negative")
+
     def list_all(self, limit: int = 100, offset: int = 0) -> List[T]:
+        self._validate_pagination(limit, offset)
         stmt = select(self.model_class).limit(limit).offset(offset)
         return list(self.session.scalars(stmt).all())
 

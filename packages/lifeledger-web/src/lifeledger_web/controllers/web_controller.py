@@ -11,7 +11,7 @@ from flask import (
     Blueprint, Response, current_app, flash, g, make_response,
     redirect, render_template, request, send_file, url_for
 )
-from lifeledger_core.exceptions import LifeLedgerException
+from lifeledger_core.exceptions import AuthorizationError, LifeLedgerException
 from lifeledger_models.entities.document import Document, DocumentVersion
 from lifeledger_repositories.asset_repository import AssetRepository
 from lifeledger_repositories.audit_repository import AuditRepository
@@ -494,6 +494,10 @@ def toggle_user_status(user_id):
     admin_svc = AdminService(session)
     u = admin_svc.user_repo.get_by_id(user_id)
     if u:
-        admin_svc.set_user_status(user_id, not u.is_active, g.user.id)
+        try:
+            admin_svc.set_user_status(user_id, not u.is_active, g.user.id)
+        except AuthorizationError as e:
+            flash(e.message, "danger")
+            return redirect(url_for("web.admin"))
         flash(f"User {u.full_name} status toggled.", "success")
     return redirect(url_for("web.admin"))

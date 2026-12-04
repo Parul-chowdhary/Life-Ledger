@@ -37,11 +37,23 @@ class DeadlineService:
     def sync_all_statuses(self, workspace_id: str) -> None:
         """Updates overdue/upcoming status across all active deadlines in workspace."""
         today = date.today()
-        deadlines = self.deadline_repo.list_by_workspace(workspace_id, status=None)
-        for dl in deadlines:
-            new_status = self.evaluate_status(dl, today)
-            if dl.status != new_status and dl.status not in ["completed", "dismissed"]:
-                dl.status = new_status
+        page_size = 100
+        offset = 0
+        while True:
+            deadlines = self.deadline_repo.list_by_workspace(
+                workspace_id,
+                status=None,
+                limit=page_size,
+                offset=offset,
+            )
+            for dl in deadlines:
+                new_status = self.evaluate_status(dl, today)
+                if dl.status != new_status and dl.status not in ["completed", "dismissed"]:
+                    dl.status = new_status
+
+            if len(deadlines) < page_size:
+                break
+            offset += len(deadlines)
         self.session.commit()
 
     def create_deadline_for_document(self, doc: Document) -> Optional[Deadline]:

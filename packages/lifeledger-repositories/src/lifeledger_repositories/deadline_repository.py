@@ -29,6 +29,7 @@ class DeadlineRepository(BaseRepository[Deadline]):
         limit: int = 100,
         offset: int = 0,
     ) -> List[Deadline]:
+        self._validate_pagination(limit, offset)
         stmt = (
             select(Deadline)
             .where(Deadline.workspace_id == workspace_id)

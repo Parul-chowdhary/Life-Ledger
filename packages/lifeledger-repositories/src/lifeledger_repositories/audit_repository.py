@@ -39,6 +39,7 @@ class AuditRepository(BaseRepository[AuditLog]):
         return log
 
     def list_recent(self, workspace_id: Optional[str] = None, limit: int = 50) -> List[AuditLog]:
+        self._validate_pagination(limit)
         stmt = select(AuditLog).order_by(AuditLog.created_at.desc())
         if workspace_id:
             stmt = stmt.where(AuditLog.workspace_id == workspace_id)

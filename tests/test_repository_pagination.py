@@ -4,7 +4,10 @@ from sqlalchemy.orm import sessionmaker
 
 from lifeledger_models.base import Base
 from lifeledger_models.entities.workspace import Workspace
+from lifeledger_repositories.audit_repository import AuditRepository
 from lifeledger_repositories.base import BaseRepository
+from lifeledger_repositories.deadline_repository import DeadlineRepository
+from lifeledger_repositories.document_repository import DocumentRepository
 
 
 @pytest.fixture
@@ -17,14 +20,63 @@ def db_session(tmp_path):
     engine.dispose()
 
 
-def test_list_all_rejects_negative_limit_or_offset(db_session):
-    repository = BaseRepository(db_session, Workspace)
-
-    with pytest.raises(ValueError, match="limit must be non-negative"):
-        repository.list_all(limit=-1)
-
-    with pytest.raises(ValueError, match="offset must be non-negative"):
-        repository.list_all(offset=-1)
+@pytest.mark.parametrize(
+    ("repository", "method", "args", "kwargs", "message"),
+    [
+        pytest.param(
+            lambda: BaseRepository(None, Workspace),
+            "list_all",
+            (),
+            {"limit": -1},
+            "limit",
+        ),
+        pytest.param(
+            lambda: BaseRepository(None, Workspace),
+            "list_all",
+            (),
+            {"offset": -1},
+            "offset",
+        ),
+        pytest.param(
+            lambda: DocumentRepository(None),
+            "list_by_workspace",
+            ("workspace-id",),
+            {"limit": -1},
+            "limit",
+        ),
+        pytest.param(
+            lambda: DocumentRepository(None),
+            "list_by_workspace",
+            ("workspace-id",),
+            {"offset": -1},
+            "offset",
+        ),
+        pytest.param(
+            lambda: DeadlineRepository(None),
+            "list_by_workspace",
+            ("workspace-id",),
+            {"limit": -1},
+            "limit",
+        ),
+        pytest.param(
+            lambda: DeadlineRepository(None),
+            "list_by_workspace",
+            ("workspace-id",),
+            {"offset": -1},
+            "offset",
+        ),
+        pytest.param(
+            lambda: AuditRepository(None),
+            "list_recent",
+            (),
+            {"limit": -1},
+            "limit",
+        ),
+    ],
+)
+def test_repositories_reject_negative_pagination(repository, method, args, kwargs, message):
+    with pytest.raises(ValueError, match=f"{message} must be non-negative"):
+        getattr(repository(), method)(*args, **kwargs)
 
 
 def test_list_all_preserves_valid_pagination(db_session):

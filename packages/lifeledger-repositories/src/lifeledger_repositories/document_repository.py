@@ -34,6 +34,7 @@ class DocumentRepository(BaseRepository[Document]):
         limit: int = 100,
         offset: int = 0,
     ) -> List[Document]:
+        self._validate_pagination(limit, offset)
         stmt = (
             select(Document)
             .where(Document.workspace_id == workspace_id, Document.is_archived == is_archived)

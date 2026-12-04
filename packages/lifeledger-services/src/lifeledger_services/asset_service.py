@@ -50,6 +50,8 @@ class AssetService:
 
     def calculate_depreciation(self, asset: Asset, useful_life_years: int = 5) -> Dict[str, float]:
         """Calculates current book value using straight-line depreciation."""
+        if useful_life_years <= 0:
+            raise ValueError("useful_life_years must be positive")
         if not asset.purchase_price or not asset.purchase_date:
             return {"current_value": 0.0, "annual_depreciation": 0.0}
 

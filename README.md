@@ -105,6 +105,11 @@ pytest
 * **Strict Tenant Isolation:** Every database query automatically scoped by authenticated workspace ID.
 * **Offline-Ready:** Runs completely on your local machine without mandatory third-party cloud dependencies.
 
+For production, set `LIFELEDGER_APP_ENV=production`, disable debug mode, and provide unique
+`LIFELEDGER_SECRET_KEY` and `LIFELEDGER_MASTER_ENCRYPTION_KEY` values. Startup rejects the
+built-in development keys in production; protect and back up the encryption key because it is
+required to decrypt stored documents.
+
 ### Reproducible dependency installation
 
 The repository includes `requirements.lock` with exact pins for the Python dependencies declared in `requirements.txt`. Install the pinned environment with:

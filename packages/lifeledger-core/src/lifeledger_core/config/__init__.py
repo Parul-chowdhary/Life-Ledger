@@ -5,8 +5,11 @@ Provides type-safe environment configuration with production defaults.
 import os
 from pathlib import Path
 from typing import Optional
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings
+
+_DEFAULT_SECRET_KEY = "lifeledger-super-secure-production-secret-key-2026-xyz!"
+_DEFAULT_MASTER_ENCRYPTION_KEY = "lifeledger-master-envelope-key-32b!"
 
 # Dynamically find repository workspace root
 def find_workspace_root() -> Path:
@@ -28,7 +31,7 @@ class LifeLedgerSettings(BaseSettings):
     # Environment & General
     app_env: str = Field(default="development", description="development | testing | production")
     debug: bool = Field(default=True)
-    secret_key: str = Field(default="lifeledger-super-secure-production-secret-key-2026-xyz!")
+    secret_key: str = Field(default=_DEFAULT_SECRET_KEY)
 
     # Server Configuration
     host: str = Field(default="127.0.0.1")
@@ -49,7 +52,7 @@ class LifeLedgerSettings(BaseSettings):
 
     # Cryptography
     master_encryption_key: str = Field(
-        default="lifeledger-master-envelope-key-32b!",
+        default=_DEFAULT_MASTER_ENCRYPTION_KEY,
         description="Master 256-bit AES envelope key"
     )
 
@@ -78,6 +81,19 @@ class LifeLedgerSettings(BaseSettings):
     class Config:
         env_prefix = "LIFELEDGER_"
         case_sensitive = False
+
+    @model_validator(mode="after")
+    def validate_production_configuration(self):
+        if self.app_env.strip().lower() not in {"prod", "production"}:
+            return self
+
+        if self.debug:
+            raise ValueError("debug must be disabled in production")
+        if self.secret_key == _DEFAULT_SECRET_KEY:
+            raise ValueError("secret_key must be configured in production")
+        if self.master_encryption_key == _DEFAULT_MASTER_ENCRYPTION_KEY:
+            raise ValueError("master_encryption_key must be configured in production")
+        return self
 
 
 # Global singleton instance

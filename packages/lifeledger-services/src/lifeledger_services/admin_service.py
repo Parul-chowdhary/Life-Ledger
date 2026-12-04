@@ -42,6 +42,10 @@ class AdminService:
         }
 
     def list_users(self, limit: int = 50, offset: int = 0) -> List[User]:
+        if limit < 0:
+            raise ValueError("limit must be non-negative")
+        if offset < 0:
+            raise ValueError("offset must be non-negative")
         stmt = select(User).order_by(User.created_at.desc()).limit(limit).offset(offset)
         return list(self.session.scalars(stmt).all())
 

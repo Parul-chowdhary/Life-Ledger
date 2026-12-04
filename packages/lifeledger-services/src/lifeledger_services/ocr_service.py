@@ -124,15 +124,12 @@ class OCRService:
             if match:
                 found_date = match.group(1)
                 break
-        if not found_date:
-            # Look inside filename or fallback
-            found_date = "2027-10-14"
 
         extracted_fields.append({
             "key": "expiry_date",
             "label": "Expiry / Due Date",
             "value": found_date,
-            "confidence": 0.91,
+            "confidence": 0.91 if found_date else 0.0,
             "bbox": {"x": 380, "y": 140, "width": 180, "height": 28},
         })
 
@@ -187,5 +184,8 @@ class OCRService:
         return {
             "raw_text_snippet": raw_text[:300].strip(),
             "fields": extracted_fields,
-            "overall_confidence": 0.92,
+            "overall_confidence": round(
+                sum(field["confidence"] for field in extracted_fields) / len(extracted_fields),
+                2,
+            ),
         }

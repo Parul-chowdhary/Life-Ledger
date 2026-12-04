@@ -50,11 +50,19 @@ class UnitOfWork:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if self.session:
+        if not self.session:
+            return
+
+        try:
             if exc_type is not None:
                 self.session.rollback()
             else:
-                self.session.commit()
+                try:
+                    self.session.commit()
+                except Exception:
+                    self.session.rollback()
+                    raise
+        finally:
             self.session.close()
 
     def commit(self):

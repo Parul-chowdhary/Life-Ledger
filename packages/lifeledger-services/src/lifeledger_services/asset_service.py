@@ -22,6 +22,7 @@ class AssetService:
             return {"status": "no_warranty", "days_remaining": 0, "badge": "secondary", "label": "No Warranty"}
 
         days_remaining = (asset.warranty_expiry_date - today).days
+        percent_elapsed = self._warranty_percent_elapsed(asset, today)
 
         if days_remaining < 0:
             return {
@@ -37,7 +38,7 @@ class AssetService:
                 "days_remaining": days_remaining,
                 "badge": "warning",
                 "label": f"Expiring in {days_remaining}d",
-                "percent_elapsed": 90,
+                "percent_elapsed": percent_elapsed,
             }
         else:
             return {
@@ -45,8 +46,20 @@ class AssetService:
                 "days_remaining": days_remaining,
                 "badge": "success",
                 "label": f"Active ({days_remaining}d left)",
-                "percent_elapsed": max(10, min(80, 100 - int(days_remaining / 10))),
+                "percent_elapsed": percent_elapsed,
             }
+
+    @staticmethod
+    def _warranty_percent_elapsed(asset: Asset, today: date) -> Optional[int]:
+        if not asset.purchase_date or not asset.warranty_expiry_date:
+            return None
+
+        warranty_days = (asset.warranty_expiry_date - asset.purchase_date).days
+        if warranty_days <= 0:
+            return None
+
+        elapsed_days = (today - asset.purchase_date).days
+        return max(0, min(100, round(elapsed_days * 100 / warranty_days)))
 
     def calculate_depreciation(self, asset: Asset, useful_life_years: int = 5) -> Dict[str, float]:
         """Calculates current book value using straight-line depreciation."""

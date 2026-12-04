@@ -47,6 +47,7 @@ def _complete_deadline(start_date, recurrence_rule):
     ("start_date", "rule", "expected_date"),
     [
         (date(2026, 1, 1), "FREQ=DAILY;INTERVAL=3", date(2026, 1, 4)),
+        (date(2026, 1, 1), "FREQ=WEEKLY;INTERVAL=2", date(2026, 1, 15)),
         (date(2026, 1, 31), "FREQ=MONTHLY", date(2026, 2, 28)),
         (date(2026, 1, 15), "FREQ=YEARLY;INTERVAL=2", date(2028, 1, 15)),
     ],

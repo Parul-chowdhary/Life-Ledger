@@ -94,7 +94,8 @@ class PDFReportGenerator:
         elements.append(Paragraph("2. Upcoming Renewal & Deadline Schedule", section_style))
         dl_data = [["Obligation Title", "Due Date", "Priority", "Projected Cost", "Status"]]
         for dl in deadlines[:10]:
-            cost_str = f"${dl.get('renewal_cost', 0):,.2f}" if dl.get('renewal_cost') else "N/A"
+            renewal_cost = dl.get("renewal_cost")
+            cost_str = f"${renewal_cost:,.2f}" if renewal_cost is not None else "N/A"
             dl_data.append([
                 dl.get("title", "")[:35],
                 str(dl.get("due_date", "")),

@@ -6,6 +6,7 @@ and tamper-evident audit trail querying.
 from typing import Any, Dict, List, Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from lifeledger_core.exceptions import AuthorizationError
 from lifeledger_models.entities.audit import AuditLog
 from lifeledger_models.entities.document import Document
 from lifeledger_models.entities.user import User
@@ -49,6 +50,16 @@ class AdminService:
         user = self.user_repo.get_by_id(user_id)
         if not user:
             return None
+        if not is_active and user.is_active and user.role == "admin":
+            active_admin_count = self.session.scalar(
+                select(func.count(User.id)).where(
+                    User.role == "admin",
+                    User.is_active.is_(True),
+                )
+            ) or 0
+            if active_admin_count <= 1:
+                raise AuthorizationError("Cannot deactivate the last active administrator")
+
         user.is_active = is_active
         self.audit_repo.log_event(
             action="admin.user_status_changed",

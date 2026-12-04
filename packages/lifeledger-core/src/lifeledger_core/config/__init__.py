@@ -9,7 +9,7 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings
 
 _DEFAULT_SECRET_KEY = "lifeledger-super-secure-production-secret-key-2026-xyz!"
-_DEFAULT_MASTER_ENCRYPTION_KEY = "lifeledger-master-envelope-key-32b!"
+_DEFAULT_MASTER_ENCRYPTION_KEY = "default-dev-master-encryption-key-32b!"
 
 # Dynamically find repository workspace root
 def find_workspace_root() -> Path:

@@ -11,6 +11,15 @@ from lifeledger_models.entities.document import Document
 from lifeledger_repositories.deadline_repository import DeadlineRepository
 
 
+def _format_icalendar_date_range(start_date: date, inclusive_end_date: date) -> List[str]:
+    """Format an all-day date range using iCalendar's exclusive DTEND convention."""
+    exclusive_end_date = inclusive_end_date + timedelta(days=1)
+    return [
+        f"DTSTART;VALUE=DATE:{start_date.strftime('%Y%m%d')}",
+        f"DTEND;VALUE=DATE:{exclusive_end_date.strftime('%Y%m%d')}",
+    ]
+
+
 class DeadlineService:
     def __init__(self, session: Session):
         self.session = session
@@ -126,13 +135,12 @@ class DeadlineService:
         now_str = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
 
         for dl in deadlines:
-            due_str = dl.due_date.strftime("%Y%m%d")
+            due_date_lines = _format_icalendar_date_range(dl.due_date, dl.due_date)
             lines.extend([
                 "BEGIN:VEVENT",
                 f"UID:lifeledger-dl-{dl.id}@lifeledger.internal",
                 f"DTSTAMP:{now_str}",
-                f"DTSTART;VALUE=DATE:{due_str}",
-                f"DTEND;VALUE=DATE:{due_str}",
+                *due_date_lines,
                 f"SUMMARY:{dl.title}",
                 f"DESCRIPTION:Priority: {dl.priority.upper()}\\nCost: ${dl.renewal_cost:,.2f}",
                 f"STATUS:{'CONFIRMED' if dl.status != 'completed' else 'COMPLETED'}",

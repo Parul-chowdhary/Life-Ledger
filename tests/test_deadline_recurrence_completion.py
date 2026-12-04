@@ -5,6 +5,7 @@ import pytest
 
 from lifeledger_models.entities.deadline import Deadline
 from lifeledger_services.deadline_service import DeadlineService
+from lifeledger_services.rrule_engine import RecurrenceRule
 
 
 class SessionStub:
@@ -70,3 +71,8 @@ def test_completion_does_not_create_occurrence_past_rule_end(start_date, rule):
     assert result is deadline
     assert deadline.status == "completed"
     assert session.added == []
+
+
+def test_recurrence_rule_requires_frequency():
+    with pytest.raises(ValueError, match="must include FREQ"):
+        RecurrenceRule.from_string("INTERVAL=2")

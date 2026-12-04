@@ -43,7 +43,9 @@ class RecurrenceRule:
                 k, v = p.split("=", 1)
                 kv[k.upper()] = v
 
-        freq = kv.get("FREQ", "YEARLY")
+        freq = kv.get("FREQ")
+        if not freq:
+            raise ValueError("Recurrence rule must include FREQ")
         interval = int(kv.get("INTERVAL", 1))
         count = int(kv["COUNT"]) if "COUNT" in kv else None
 

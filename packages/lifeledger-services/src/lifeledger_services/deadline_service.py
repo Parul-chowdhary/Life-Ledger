@@ -122,7 +122,21 @@ class DeadlineService:
 
     def export_icalendar(self, workspace_id: str) -> str:
         """Generates an RFC 5545 compliant iCalendar feed string."""
-        deadlines = self.deadline_repo.list_by_workspace(workspace_id, status=None)
+        deadlines = []
+        page_size = 100
+        offset = 0
+        while True:
+            page = self.deadline_repo.list_by_workspace(
+                workspace_id,
+                status=None,
+                limit=page_size,
+                offset=offset,
+            )
+            deadlines.extend(page)
+            if len(page) < page_size:
+                break
+            offset += len(page)
+
         lines = [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
